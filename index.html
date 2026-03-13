@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caffeine Code — Кофе & Выпечка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #F5F0E8;
+    --parchment: #EDE6D6;
+    --espresso: #1C1410;
+    --roast: #3D2B1F;
+    --caramel: #C8895A;
+    --steam: #8B7355;
+    --chalk: #F9F6F0;
+    --fog: rgba(28,20,16,0.06);
+    --serif: 'Cormorant Garamond', Georgia, serif;
+    --mono: 'DM Mono', 'Courier New', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--cream);
+    color: var(--espresso);
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── GRAIN OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 22px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(245,240,232,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(200,137,90,0.15);
+    transition: padding 0.3s ease, box-shadow 0.3s ease;
+  }
+  header.scrolled {
+    padding: 14px 48px;
+    box-shadow: 0 4px 32px rgba(28,20,16,0.08);
+  }
+
+  .logo {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+    text-decoration: none;
+    color: var(--espresso);
+  }
+  .logo-main {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .logo-sub {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: var(--caramel);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+  }
+  nav a {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--roast);
+    text-decoration: none;
+    position: relative;
+    transition: color 0.2s;
+  }
+  nav a::after {
+    content: '';
+    position: absolute;
+    bottom: -3px; left: 0;
+    width: 0; height: 1px;
+    background: var(--caramel);
+    transition: width 0.3s ease;
+  }
+  nav a:hover { color: var(--caramel); }
+  nav a:hover::after { width: 100%; }
+
+  .btn-order {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--chalk);
+    background: var(--espresso);
+    border: none;
+    padding: 11px 24px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.25s, transform 0.15s;
+    display: inline-block;
+  }
+  .btn-order:hover {
+    background: var(--caramel);
+    transform: translateY(-1px);
+  }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 120px 48px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg-text {
+    position: absolute;
+    right: -40px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--serif);
+    font-size: clamp(120px, 18vw, 280px);
+    font-weight: 600;
+    font-style: italic;
+    color: rgba(200,137,90,0.07);
+    white-space: nowrap;
+    user-select: none;
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  .hero-content {
+    z-index: 2;
+    animation: fadeUp 0.9s ease both;
+  }
+
+  .hero-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--caramel);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hero-tag::before {
+    content: '';
+    width: 32px; height: 1px;
+    background: var(--caramel);
+    display: inline-block;
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(48px, 6vw, 88px);
+    font-weight: 300;
+    line-height: 1.05;
+    color: var(--espresso);
+    margin-bottom: 28px;
+    letter-spacing: -0.01em;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--caramel);
+  }
+
+  .hero-desc {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 300;
+    color: var(--steam);
+    max-width: 420px;
+    line-height: 1.8;
+    margin-bottom: 44px;
+  }
+
+  .btn-primary {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--espresso);
+    background: transparent;
+    border: 1px solid var(--espresso);
+    padding: 14px 36px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--espresso);
+    transform: translateX(-101%);
+    transition: transform 0.3s ease;
+  }
+  .btn-primary span { position: relative; z-index: 1; }
+  .btn-primary:hover { color: var(--cream); }
+  .btn-primary:hover::before { transform: translateX(0); }
+
+  .hero-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    animation: fadeUp 1.1s 0.15s ease both;
+  }
+
+  .coffee-circle {
+    width: clamp(280px, 35vw, 480px);
+    height: clamp(280px, 35vw, 480px);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 35% 35%, var(--parchment) 0%, #D4A574 40%, var(--roast) 75%, var(--espresso) 100%);
+    position: relative;
+    box-shadow: 0 40px 80px rgba(28,20,16,0.25), inset 0 -20px 40px rgba(28,20,16,0.3);
+  }
+  .coffee-circle::after {
+    content: '';
+    position: absolute;
+    top: 18%; left: 18%;
+    width: 25%; height: 18%;
+    background: radial-gradient(ellipse, rgba(255,255,255,0.35) 0%, transparent 70%);
+    border-radius: 50%;
+    transform: rotate(-30deg);
+  }
+  .coffee-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(200,137,90,0.2);
+    animation: ripple 4s ease-out infinite;
+  }
+  .coffee-ring:nth-child(1) { inset: -20px; animation-delay: 0s; }
+  .coffee-ring:nth-child(2) { inset: -44px; animation-delay: 0.8s; opacity: 0.6; }
+  .coffee-ring:nth-child(3) { inset: -70px; animation-delay: 1.6s; opacity: 0.3; }
+
+  /* ── DIVIDER ── */
+  .divider {
+    text-align: center;
+    padding: 48px 0 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.4em;
+    color: rgba(200,137,90,0.5);
+    text-transform: uppercase;
+  }
+
+  /* ── SECTION COMMON ── */
+  section {
+    padding: 120px 48px;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--caramel);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::before {
+    content: '';
+    width: 24px; height: 1px;
+    background: var(--caramel);
+  }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: clamp(36px, 4.5vw, 60px);
+    font-weight: 300;
+    line-height: 1.1;
+    color: var(--espresso);
+    margin-bottom: 64px;
+    letter-spacing: -0.01em;
+  }
+  h2 em { font-style: italic; color: var(--caramel); }
+
+  /* ── MENU ── */
+  #menu { background: var(--chalk); }
+  #menu > .inner { max-width: 1100px; margin: 0 auto; }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+  }
+
+  .menu-item {
+    background: var(--cream);
+    padding: 48px 44px;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+    transition: background 0.3s;
+  }
+  .menu-item:hover { background: var(--parchment); }
+  .menu-item::before {
+    content: attr(data-num);
+    position: absolute;
+    top: 24px; right: 28px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: rgba(200,137,90,0.4);
+  }
+
+  .menu-name {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--espresso);
+    margin-bottom: 10px;
+  }
+  .menu-desc {
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--steam);
+    line-height: 1.7;
+    margin-bottom: 24px;
+    max-width: 340px;
+  }
+  .menu-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .menu-price {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--caramel);
+    letter-spacing: -0.02em;
+  }
+  .menu-tag {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--steam);
+    border: 1px solid rgba(139,115,85,0.3);
+    padding: 4px 10px;
+  }
+
+  /* ── ABOUT ── */
+  #about { background: var(--espresso); color: var(--cream); }
+  #about .section-label { color: var(--caramel); }
+  #about .section-label::before { background: var(--caramel); }
+  #about h2 { color: var(--cream); }
+  #about h2 em { color: var(--caramel); }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .about-text p {
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 300;
+    line-height: 1.9;
+    color: rgba(245,240,232,0.75);
+    margin-bottom: 24px;
+  }
+  .about-text p:last-child { margin-bottom: 0; }
+  .about-text strong {
+    color: var(--cream);
+    font-weight: 400;
+  }
+
+  .about-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding-top: 8px;
+  }
+  .fact {
+    border-left: 1px solid rgba(200,137,90,0.3);
+    padding-left: 28px;
+  }
+  .fact-num {
+    font-family: var(--mono);
+    font-size: 42px;
+    font-weight: 300;
+    color: var(--caramel);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .fact-label {
+    font-family: var(--serif);
+    font-size: 14px;
+    font-style: italic;
+    color: rgba(245,240,232,0.5);
+    letter-spacing: 0.02em;
+  }
+
+  /* ── CONTACTS ── */
+  #contacts { background: var(--parchment); }
+  #contacts .inner { max-width: 900px; margin: 0 auto; }
+
+  .contacts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 48px;
+    border-top: 1px solid rgba(28,20,16,0.1);
+    padding-top: 64px;
+  }
+
+  .contact-block h3 {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--caramel);
+    margin-bottom: 20px;
+  }
+  .contact-block p, .contact-block a {
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 300;
+    color: var(--roast);
+    line-height: 1.8;
+    text-decoration: none;
+    display: block;
+    transition: color 0.2s;
+  }
+  .contact-block a:hover { color: var(--caramel); }
+
+  .hours-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .hours-row span:last-child {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--steam);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--espresso);
+    padding: 44px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer-copy {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: rgba(245,240,232,0.35);
+  }
+
+  .social-links {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .social-link {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(200,137,90,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.25s;
+    color: rgba(245,240,232,0.5);
+  }
+  .social-link:hover {
+    border-color: var(--caramel);
+    color: var(--caramel);
+    background: rgba(200,137,90,0.08);
+  }
+  .social-link svg { width: 14px; height: 14px; fill: currentColor; }
+
+  .footer-center {
+    font-family: var(--serif);
+    font-size: 13px;
+    font-style: italic;
+    color: rgba(200,137,90,0.4);
+    letter-spacing: 0.04em;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes ripple {
+    0%   { opacity: 0.6; transform: scale(1); }
+    100% { opacity: 0;   transform: scale(1.15); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── MOBILE NAV ── */
+  .nav-toggle {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    flex-direction: column;
+    gap: 5px;
+    padding: 4px;
+  }
+  .nav-toggle span {
+    display: block;
+    width: 24px; height: 1px;
+    background: var(--espresso);
+    transition: all 0.3s;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    header { padding: 18px 24px; }
+    header.scrolled { padding: 12px 24px; }
+
+    nav {
+      position: fixed;
+      top: 0; right: 0;
+      width: 260px;
+      height: 100vh;
+      background: var(--chalk);
+      flex-direction: column;
+      justify-content: center;
+      gap: 32px;
+      padding: 48px 40px;
+      transform: translateX(100%);
+      transition: transform 0.35s ease;
+      box-shadow: -8px 0 32px rgba(28,20,16,0.12);
+      z-index: 200;
+    }
+    nav.open { transform: translateX(0); }
+    nav a { font-size: 12px; }
+    .btn-order { display: none; }
+    .nav-toggle { display: flex; z-index: 201; }
+    .nav-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(28,20,16,0.5);
+      z-index: 199;
+    }
+    .nav-overlay.active { display: block; }
+
+    #hero {
+      grid-template-columns: 1fr;
+      padding: 110px 24px 60px;
+      text-align: center;
+    }
+    .hero-content { order: 2; }
+    .hero-desc { margin: 0 auto 36px; }
+    .hero-tag { justify-content: center; }
+    .hero-visual { order: 1; margin-bottom: 48px; }
+    .hero-bg-text { display: none; }
+
+    section { padding: 80px 24px; }
+
+    .menu-grid { grid-template-columns: 1fr; }
+    .about-grid { grid-template-columns: 1fr; gap: 48px; }
+    .contacts-grid { grid-template-columns: 1fr; gap: 40px; }
+
+    footer {
+      flex-direction: column;
+      gap: 20px;
+      text-align: center;
+      padding: 36px 24px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header id="site-header">
+  <a href="#" class="logo">
+    <span class="logo-main">Caffeine Code</span>
+    <span class="logo-sub">Кофе &amp; Выпечка</span>
+  </a>
+
+  <button class="nav-toggle" id="nav-toggle" aria-label="Меню">
+    <span></span><span></span><span></span>
+  </button>
+
+  <nav id="main-nav">
+    <a href="#menu">Наше меню</a>
+    <a href="#about">О нас</a>
+    <a href="#contacts">Контакты</a>
+    <a href="tel:+79991234567" class="btn-order">Заказать доставку</a>
+  </nav>
+  <div class="nav-overlay" id="nav-overlay"></div>
+</header>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg-text">Espresso</div>
+
+  <div class="hero-content">
+    <div class="hero-tag">Авторская кофейня-пекарня</div>
+    <h1>Каждый глоток —<br><em>строка кода</em><br>идеального дня.</h1>
+    <p class="hero-desc">Мы обжариваем зерно, месим тесто и варим кофе с той же точностью, с которой пишут хороший код. Без лишнего. Только суть.</p>
+    <a href="#menu" class="btn-primary"><span>Посмотреть меню</span></a>
+  </div>
+
+  <div class="hero-visual">
+    <div class="coffee-circle">
+      <div class="coffee-ring"></div>
+      <div class="coffee-ring"></div>
+      <div class="coffee-ring"></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider">— меню —</div>
+
+<!-- MENU -->
+<section id="menu">
+  <div class="inner">
+    <div class="reveal">
+      <div class="section-label">Наше меню</div>
+      <h2>Просто. <em>Безупречно.</em><br>Каждый день.</h2>
+    </div>
+
+    <div class="menu-grid reveal">
+      <div class="menu-item" data-num="01">
+        <div class="menu-name">Эспрессо</div>
+        <div class="menu-desc">Двойная обжарка, плотная крема цвета красного дерева. Горькость, уходящая в долгое ореховое послевкусие — как финальная строка в безупречной функции.</div>
+        <div class="menu-footer">
+          <span class="menu-price">180 ₽</span>
+          <span class="menu-tag">Single Origin</span>
+        </div>
+      </div>
+
+      <div class="menu-item" data-num="02">
+        <div class="menu-name">Капучино</div>
+        <div class="menu-desc">Молоко, взбитое до шелковой пены, обволакивает эспрессо и превращает его в тёплую беседу у окна. Баланс, которого хочется снова и снова.</div>
+        <div class="menu-footer">
+          <span class="menu-price">260 ₽</span>
+          <span class="menu-tag">Oat / Cow</span>
+        </div>
+      </div>
+
+      <div class="menu-item" data-num="03">
+        <div class="menu-name">Круассан с миндалём</div>
+        <div class="menu-desc">Слоёное тесто, печённое до золотистого хруста. Внутри — щедрая начинка из миндального крема, лепестки сверху. Утро, которое оправдывает будильник.</div>
+        <div class="menu-footer">
+          <span class="menu-price">220 ₽</span>
+          <span class="menu-tag">Свежий к 8:00</span>
+        </div>
+      </div>
+
+      <div class="menu-item" data-num="04">
+        <div class="menu-name">Свежий багет</div>
+        <div class="menu-desc">Хрустящая корочка, которую слышно на весь зал. Мягкий, почти влажный мякиш с лёгкой кислинкой закваски. Отрываем руками — именно так и задумано.</div>
+        <div class="menu-footer">
+          <span class="menu-price">190 ₽</span>
+          <span class="menu-tag">Закваска 48 ч</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-grid reveal">
+    <div>
+      <div class="section-label">О нас</div>
+      <h2>Ремесло<br>без<br><em>компромиссов.</em></h2>
+      <div class="about-text">
+        <p>
+          <strong>Caffeine Code появился из простой идеи:</strong> кофе и хлеб заслуживают такого же внимания, как хорошо написанная программа. Мы не покупаем готовые зёрна у посредников — каждую партию мы обжариваем сами на маленьком барабанном ростере. Следим за температурой, слушаем первый и второй крак, фиксируем профиль. Результат: чашка, в которой нет случайностей.
+        </p>
+        <p>
+          Наша пекарня начинает работу в <strong>четыре утра</strong>. Пока город спит, тесто на закваске проходит длинную холодную ферментацию, багеты формуются вручную, круассаны раскатываются в двадцать семь слоёв масла. К восьми утра витрина полна, и в воздухе стоит запах, который невозможно описать словами — только войти и вдохнуть.
+        </p>
+        <p>
+          Мы верим, что <strong>качество — это не опция, а базовая конфигурация</strong>. Поэтому меню у нас небольшое, но каждая позиция выверена до последнего грамма. Никаких улучшителей, никаких концентратов — только время, температура и руки людей, которым не всё равно.
+        </p>
+      </div>
+    </div>
+
+    <div class="about-facts reveal">
+      <div class="fact">
+        <div class="fact-num">04:00</div>
+        <div class="fact-label">Начало рабочего дня в пекарне</div>
+      </div>
+      <div class="fact">
+        <div class="fact-num">27</div>
+        <div class="fact-label">Слоёв теста в каждом круассане</div>
+      </div>
+      <div class="fact">
+        <div class="fact-num">48 ч</div>
+        <div class="fact-label">Ферментация закваски для багета</div>
+      </div>
+      <div class="fact">
+        <div class="fact-num">100%</div>
+        <div class="fact-label">Собственная обжарка зерна</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACTS -->
+<section id="contacts">
+  <div class="inner">
+    <div class="reveal">
+      <div class="section-label">Контакты</div>
+      <h2>Найдите <em>нас.</em></h2>
+    </div>
+
+    <div class="contacts-grid reveal">
+      <div class="contact-block">
+        <h3>Адрес</h3>
+        <p>Москва,<br>ул. Большая Никитская, 24с1</p>
+        <p style="margin-top:12px; font-size:13px; font-style:italic; color:var(--steam);">Вход со стороны двора,<br>ищите запах кофе.</p>
+      </div>
+
+      <div class="contact-block">
+        <h3>Телефон &amp; Почта</h3>
+        <a href="tel:+79991234567">+7 999 123-45-67</a>
+        <a href="mailto:hello@caffeinecode.ru">hello@caffeinecode.ru</a>
+        <p style="margin-top:14px; font-size:13px; font-style:italic; color:var(--steam);">Доставка — от 500 ₽,<br>зона 3 км.</p>
+      </div>
+
+      <div class="contact-block">
+        <h3>Время работы</h3>
+        <div class="hours-row">
+          <p>Пн — Пт</p>
+          <span>08:00 — 21:00</span>
+        </div>
+        <div class="hours-row">
+          <p>Сб — Вс</p>
+          <span>09:00 — 22:00</span>
+        </div>
+        <p style="margin-top:14px; font-size:13px; font-style:italic; color:var(--steam);">Выпечка заканчивается раньше, чем закрываемся.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-copy">© 2025 Caffeine Code. Все права защищены.</div>
+
+  <div class="footer-center">обжарка · закваска · любовь</div>
+
+  <div class="social-links">
+    <!-- Instagram -->
+    <a href="#" class="social-link" aria-label="Instagram">
+      <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+    </a>
+    <!-- Telegram -->
+    <a href="#" class="social-link" aria-label="Telegram">
+      <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.96 6.504-1.356 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+    </a>
+    <!-- VK -->
+    <a href="#" class="social-link" aria-label="ВКонтакте">
+      <svg viewBox="0 0 24 24"><path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.408 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1-1.49-1.135-1.744-1.135-.356 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.12-5.339-3.202C5.077 11.55 4.4 9.215 4.4 8.74c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.677.864 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.203.17-.407.44-.407h2.744c.373 0 .508.203.508.643v3.473c0 .373.17.508.271.508.22 0 .407-.135.813-.542 1.253-1.406 2.151-3.574 2.151-3.574.119-.254.322-.491.762-.491h1.744c.525 0 .643.271.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.78 1.203 1.253.745.847 1.32 1.558 1.473 2.049.17.49-.085.745-.576.745z"/></svg>
+    </a>
+  </div>
+</footer>
+
+<script>
+  // Header scroll effect
+  const header = document.getElementById('site-header');
+  window.addEventListener('scroll', () => {
+    header.classList.toggle('scrolled', window.scrollY > 40);
+  });
+
+  // Mobile nav
+  const toggle = document.getElementById('nav-toggle');
+  const nav = document.getElementById('main-nav');
+  const overlay = document.getElementById('nav-overlay');
+
+  function closeNav() {
+    nav.classList.remove('open');
+    overlay.classList.remove('active');
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+  toggle.addEventListener('click', () => {
+    const isOpen = nav.classList.toggle('open');
+    overlay.classList.toggle('active', isOpen);
+    toggle.setAttribute('aria-expanded', String(isOpen));
+  });
+  overlay.addEventListener('click', closeNav);
+  nav.querySelectorAll('a').forEach(a => a.addEventListener('click', closeNav));
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => {
+          entry.target.classList.add('visible');
+        }, i * 80);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  reveals.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
